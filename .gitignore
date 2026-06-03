@@ -1,0 +1,27 @@
+.DS_Store
+
+# Gradle
+.gradle/
+build/
+**/.gradle/
+**/build/
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Benchmark output
+results/**/*.json
+results/**/*.csv
+results/**/*.txt
+results/**/*.log
