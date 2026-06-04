@@ -20,7 +20,7 @@ the Spring side or the comparison is invalid.
   Spring app (same JSON shape, field names, order).
 - This app is the **platform worker-thread** Quarkus REST variant only. Do not add a
   virtual-thread switch here; the virtual-thread implementation belongs in the
-  separate `apps/quarkus-rest-virtual-threads` app.
+  separate `java/quarkus-rest-virtual-threads` app.
 
 ## Asymmetries vs the Spring app (expected, document on camera)
 
@@ -28,7 +28,7 @@ the Spring side or the comparison is invalid.
   "blocking" from the programming model, but the server underneath differs.
 - Spring's virtual-thread mode is controlled by a runtime flag on the same app. Quarkus
   virtual threads are represented as a separate app folder
-  (`apps/quarkus-rest-virtual-threads`) so this task stays strictly worker-threaded.
+  (`java/quarkus-rest-virtual-threads`) so this task stays strictly worker-threaded.
 - Endpoint paths for ops differ: health `/q/health/ready`, metrics `/q/metrics`
   (Spring uses `/actuator/health`, `/actuator/prometheus`). The readiness gate and the
   Prometheus scrape config must target the right paths per app.
@@ -167,7 +167,7 @@ public class UserResource { ... }
 
 Do not replace `@Blocking` with `@RunOnVirtualThread` in this app. The virtual-thread
 Quarkus implementation is a separate benchmark app under
-`apps/quarkus-rest-virtual-threads`, with its own task, build, artifact, and
+`java/quarkus-rest-virtual-threads`, with its own task, build, artifact, and
 verification.
 
 ## Step 7 — Containerize (Docker) — optional systemd note
