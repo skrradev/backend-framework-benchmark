@@ -1,0 +1,19 @@
+[Unit]
+Description={{ app_name }} benchmark service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_group }}
+WorkingDirectory={{ app_binary_dir }}
+EnvironmentFile={{ app_env_file }}
+ExecStart={{ app_exec_start }}
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

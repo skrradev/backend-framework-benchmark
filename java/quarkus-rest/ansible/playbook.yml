@@ -1,0 +1,8 @@
+- name: Deploy quarkus-rest
+  hosts: "{{ target_hosts | default('all') }}"
+  become: true
+  roles:
+    - role: prepare
+      tags: [prepare]
+    - role: deploy
+      tags: [deploy]

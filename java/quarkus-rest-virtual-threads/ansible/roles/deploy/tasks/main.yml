@@ -1,0 +1,42 @@
+- name: Check binary directory prepared
+  ansible.builtin.stat:
+    path: "{{ app_binary_dir }}"
+  register: app_binary_dir_stat
+
+- name: Require prepared binary directory
+  ansible.builtin.assert:
+    that:
+      - app_binary_dir_stat.stat.isdir | default(false)
+    fail_msg: "Missing {{ app_binary_dir }}. Run this playbook with --tags prepare before deploy."
+
+- name: Build Quarkus fast jar
+  ansible.builtin.command: ./gradlew --no-daemon build -x test
+  args:
+    chdir: "{{ app_project_dir }}"
+  delegate_to: localhost
+  become: false
+
+- name: Remove previous Quarkus payload while preserving .env
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ app_binary_dir }}/app"
+    - "{{ app_binary_dir }}/lib"
+    - "{{ app_binary_dir }}/quarkus"
+    - "{{ app_binary_dir }}/quarkus-run.jar"
+    - "{{ app_binary_dir }}/quarkus-app-dependencies.txt"
+
+- name: Copy Quarkus fast-jar directory
+  ansible.builtin.copy:
+    src: "{{ app_project_dir }}/build/quarkus-app/"
+    dest: "{{ app_binary_dir }}/"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: preserve
+  notify: Restart app
+
+- name: Start service
+  ansible.builtin.systemd:
+    name: "{{ app_service_name }}"
+    state: started

@@ -1,0 +1,46 @@
+- name: Check binary directory prepared
+  ansible.builtin.stat:
+    path: "{{ app_binary_dir }}"
+  register: app_binary_dir_stat
+
+- name: Require prepared binary directory
+  ansible.builtin.assert:
+    that:
+      - app_binary_dir_stat.stat.isdir | default(false)
+    fail_msg: "Missing {{ app_binary_dir }}. Run this playbook with --tags prepare before deploy."
+
+- name: Build Spring Boot jar
+  ansible.builtin.command: ./gradlew --no-daemon clean bootJar
+  args:
+    chdir: "{{ app_project_dir }}"
+  delegate_to: localhost
+  become: false
+
+- name: Find Spring Boot jar
+  ansible.builtin.find:
+    paths: "{{ app_project_dir }}/build/libs"
+    patterns: "*.jar"
+    file_type: file
+  delegate_to: localhost
+  become: false
+  register: spring_jars
+
+- name: Require exactly one Spring Boot jar
+  ansible.builtin.assert:
+    that:
+      - spring_jars.files | length == 1
+    fail_msg: "Expected exactly one jar in {{ app_project_dir }}/build/libs"
+
+- name: Copy Spring Boot jar
+  ansible.builtin.copy:
+    src: "{{ spring_jars.files[0].path }}"
+    dest: "{{ app_binary_dir }}/app.jar"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0644"
+  notify: Restart app
+
+- name: Start service
+  ansible.builtin.systemd:
+    name: "{{ app_service_name }}"
+    state: started

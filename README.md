@@ -39,3 +39,41 @@ cd java/quarkus-rest-virtual-threads
 ```
 
 Each project owns its own build files and Gradle wrapper. There is no root Gradle build.
+
+## Deploy Java
+
+Each Java project owns its own Ansible playbook with two local roles:
+
+- `prepare` - creates the app user/group, deployment directory, `.env`, and systemd service.
+- `deploy` - checks the prepared directory exists, builds the project, copies the binary, and starts/restarts the service.
+
+```bash
+ansible-playbook -i host.example.com, java/spring-mvc/ansible/playbook.yml
+ansible-playbook -i host.example.com, java/spring-mvc-virtual-threads/ansible/playbook.yml
+ansible-playbook -i host.example.com, java/quarkus-rest/ansible/playbook.yml
+ansible-playbook -i host.example.com, java/quarkus-rest-virtual-threads/ansible/playbook.yml
+```
+
+Override deployment values with `-e`, for example:
+
+```bash
+ansible-playbook -i host.example.com, java/spring-mvc/ansible/playbook.yml \
+  -e db_host=10.0.0.10 \
+  -e db_name=bench \
+  -e db_user=bench \
+  -e db_pass=bench \
+  -e pool_size=50
+```
+
+Each project deploys under `/opt/backend-framework-benchmark/<app-name>/`. The
+`prepare` role renders `.env` next to the deployed binary.
+
+Run only one phase with role tags:
+
+```bash
+ansible-playbook -i host.example.com, java/spring-mvc/ansible/playbook.yml --tags prepare
+ansible-playbook -i host.example.com, java/spring-mvc/ansible/playbook.yml --tags deploy
+```
+
+See each project's `ansible/README.md` for app-specific service names, deployment
+paths, variables, `.env` contents, and commands.

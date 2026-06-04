@@ -1,0 +1,16 @@
+app_name: quarkus-rest-virtual-threads
+app_service_name: quarkus-rest-virtual-threads
+app_deploy_root: "/opt/backend-framework-benchmark/{{ app_name }}"
+app_binary_dir: "{{ app_deploy_root }}/quarkus-app"
+app_env_file: "{{ app_binary_dir }}/.env"
+app_user: benchmark
+app_group: benchmark
+java_bin: /usr/bin/java
+java_opts: "-XX:MaxRAMPercentage=75.0"
+app_exec_start: "{{ java_bin }} {{ java_opts }} -jar {{ app_binary_dir }}/quarkus-run.jar"
+
+db_host: localhost
+db_name: bench
+db_user: bench
+db_pass: bench
+pool_size: 50
