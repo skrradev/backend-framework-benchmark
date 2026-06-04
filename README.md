@@ -6,7 +6,7 @@ runtime flags, database access patterns, and load-test inputs.
 ## Apps
 
 - `apps/spring-mvc` - Spring Boot 4, Spring MVC on Tomcat, JDBC/HikariCP.
-- `apps/spring-mvc-virtual-threads` - reserved for virtual-thread comparison notes or variants.
+- `apps/spring-mvc-virtual-threads` - Spring Boot 4, Spring MVC on virtual threads, JDBC/HikariCP.
 - `apps/quarkus-rest` - Quarkus 3, Quarkus REST, JDBC/Agroal.
 - `apps/quarkus-rest-virtual-threads` - Quarkus 3, Quarkus REST on virtual threads, JDBC/Agroal.
 
@@ -31,6 +31,11 @@ Build an individual app:
 
 ```bash
 cd apps/spring-mvc
+./gradlew bootJar
+```
+
+```bash
+cd apps/spring-mvc-virtual-threads
 ./gradlew bootJar
 ```
 
