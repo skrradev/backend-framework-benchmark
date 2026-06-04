@@ -18,15 +18,17 @@ the Spring side or the comparison is invalid.
   support; 3.27 LTS does not qualify).
 - Two HTTP endpoints only: `/hello` and `/users/{id}`. Payloads byte-identical to the
   Spring app (same JSON shape, field names, order).
-- Round switch is an **annotation swap + rebuild** (see Round 1/2 below), unlike
-  Spring's runtime flag.
+- This app is the **platform worker-thread** Quarkus REST variant only. Do not add a
+  virtual-thread switch here; the virtual-thread implementation belongs in the
+  separate `apps/quarkus-rest-virtual-threads` app.
 
 ## Asymmetries vs the Spring app (expected, document on camera)
 
 - I/O core: Spring MVC → Tomcat; Quarkus REST → Vert.x/Netty + worker pool. Both are
   "blocking" from the programming model, but the server underneath differs.
-- Round 1↔2 switch: Spring = runtime env flag (no rebuild); Quarkus = `@Blocking` →
-  `@RunOnVirtualThread` annotation change, so the Quarkus side ships **two jars**.
+- Spring's virtual-thread mode is controlled by a runtime flag on the same app. Quarkus
+  virtual threads are represented as a separate app folder
+  (`apps/quarkus-rest-virtual-threads`) so this task stays strictly worker-threaded.
 - Endpoint paths for ops differ: health `/q/health/ready`, metrics `/q/metrics`
   (Spring uses `/actuator/health`, `/actuator/prometheus`). The readiness gate and the
   Prometheus scrape config must target the right paths per app.
@@ -68,7 +70,7 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 public record Hello(String message) {}
 
 @Path("/hello")
-@Blocking                              // Round 1: worker pool (matches the model)
+@Blocking                              // worker pool (matches this app's model)
 public class HelloResource {
     @GET @Produces(MediaType.APPLICATION_JSON)
     public Hello hello() { return new Hello("hello"); }   // -> {"message":"hello"}
@@ -153,24 +155,20 @@ matching the Spring side's database config.
 # Default G1 GC on both. Same JDK 25 build on both.
 ```
 
-## Step 6 — Round 1 vs Round 2 (the switch)
+## Step 6 — Thread model
 
-- **Round 1 (platform worker threads):** class-level `@Blocking` on both resources
-  (as written above). Build the "blocking" jar.
-- **Round 2 (virtual threads):** replace the class-level `@Blocking` with
-  `@RunOnVirtualThread` on both resources, rebuild → the "vthreads" jar.
+Keep this app on Quarkus REST worker threads:
 
 ```java
-import io.smallrye.common.annotation.RunOnVirtualThread;
 @Path("/users")
-@RunOnVirtualThread          // Round 2 only
+@Blocking
 public class UserResource { ... }
 ```
 
-After building the Round 2 jar, **verify there is no virtual-thread pinning** using
-Quarkus's virtual-thread testing support (`@ShouldNotPin` / the VT test framework) —
-the Quarkus team flagged a class-loading pinning case on Java 25 even though JEP 491
-fixed `synchronized` pinning.
+Do not replace `@Blocking` with `@RunOnVirtualThread` in this app. The virtual-thread
+Quarkus implementation is a separate benchmark app under
+`apps/quarkus-rest-virtual-threads`, with its own task, build, artifact, and
+verification.
 
 ## Step 7 — Containerize (Docker) — optional systemd note
 
@@ -198,8 +196,8 @@ same env vars, on its own instance separate from the load client.
 3. `GET /users/1` → `200` with the row; `GET /users/999999` → `404`.
 4. `/q/health/ready` is `UP`; `/q/metrics` exposes `agroal_*` pool metrics, `jvm_gc_*`,
    and JVM memory metrics.
-5. Round 1 jar runs handlers on worker threads; Round 2 jar runs them on virtual
-   threads (verify by thread name under load) with no pinning per the VT test.
+5. Handlers run on Quarkus worker threads via `@Blocking`. There is no
+   `@RunOnVirtualThread` usage in this app.
 6. No reactive types anywhere (no `Uni`/`Multi`, no reactive datasource, no Hibernate).
 
 ## Matched values to lock with the Spring app before running
@@ -209,5 +207,5 @@ same env vars, on its own instance separate from the load client.
   Spring Boot — keep them equal whatever you pick).
 - `-XX:MaxRAMPercentage`, GC, and JDK 25 build identical.
 - Warm up both ~5 min before the measurement window; exclude warmup from final numbers.
-- Expectation: on `/users/{id}` the pool is the concurrency ceiling, so VT ≈ worker
-  threads is the likely correct result; `/hello` shows no VT benefit either.
+- Expectation: on `/users/{id}` the pool is the concurrency ceiling. Compare this
+  worker-thread app against the separate virtual-thread app when that app is built.

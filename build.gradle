@@ -2,10 +2,12 @@ tasks.register('buildAll') {
 	group = 'build'
 	description = 'Builds all benchmark applications.'
 	dependsOn ':apps:spring-mvc:bootJar'
+	dependsOn ':apps:quarkus-rest:build'
 }
 
 tasks.register('cleanAll') {
 	group = 'build'
 	description = 'Cleans all benchmark applications.'
 	dependsOn ':apps:spring-mvc:clean'
+	dependsOn ':apps:quarkus-rest:clean'
 }

@@ -7,7 +7,7 @@ runtime flags, database access patterns, and load-test inputs.
 
 - `apps/spring-mvc` - Spring Boot 4, Spring MVC on Tomcat, JDBC/HikariCP.
 - `apps/spring-mvc-virtual-threads` - reserved for virtual-thread comparison notes or variants.
-- `apps/quarkus-rest` - reserved for the Quarkus REST implementation.
+- `apps/quarkus-rest` - Quarkus 3, Quarkus REST, JDBC/Agroal.
 - `apps/quarkus-rest-virtual-threads` - reserved for virtual-thread comparison notes or variants.
 
 ## Layout
@@ -21,11 +21,22 @@ runtime flags, database access patterns, and load-test inputs.
 ## Build
 
 Build the implemented Spring MVC app from the root:
+Build all implemented apps from the root:
+
+```bash
+apps/spring-mvc/gradlew -p . buildAll
+```
+
+Build an individual app:
 
 ```bash
 cd apps/spring-mvc
 ./gradlew bootJar
 ```
 
-The root Gradle settings include `apps:spring-mvc` for monorepo discovery. Use the
-app-local Gradle wrapper until a shared root wrapper is added.
+```bash
+cd apps/quarkus-rest
+./gradlew build
+```
+
+Use the app-local Gradle wrappers until a shared root wrapper is added.
