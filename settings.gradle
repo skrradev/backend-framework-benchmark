@@ -12,3 +12,4 @@ rootProject.name = 'java-framework-benchmark'
 
 include 'apps:spring-mvc'
 include 'apps:quarkus-rest'
+include 'apps:quarkus-rest-virtual-threads'
